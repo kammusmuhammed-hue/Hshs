@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Devlet Plaka Sorgu Sistemi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f2f5;
+        }
+        
+        .gov-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+        }
+        
+        .input-field {
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        
+        .input-field:focus {
+            border-color: #1e40af;
+            box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+        }
+        
+        .result-section {
+            animation: fadeIn 0.4s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        
+        .status-active {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        
+        .status-expired {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .status-warning {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .detail-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        
+        .detail-header {
+            background: #f8fafc;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 1rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        
+        .penalty-row {
+            border-left: 4px solid #ef4444;
+            background: #fef2f2;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        
+        @media (max-width: 768px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .pdf-content {
+            background: white;
+            padding: 20px;
+        }
+        
+        .pdf-header {
+            text-align: center;
+            border-bottom: 3px solid #1e40af;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .pdf-logo {
+            font-size: 48px;
+            color: #1e40af;
+            margin-bottom: 10px;
+        }
+        
+        .pdf-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1e40af;
+            margin-bottom: 5px;
+        }
+        
+        .pdf-subtitle {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .pdf-section {
+            margin-bottom: 20px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .pdf-section-header {
+            background: #f8fafc;
+            padding: 10px 15px;
+            font-weight: bold;
+            color: #1e293b;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .pdf-section-content {
+            padding: 15px;
+        }
+        
+        .pdf-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .pdf-row:last-child {
+            border-bottom: none;
+        }
+        
+        .pdf-label {
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .pdf-value {
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 13px;
+        }
+        
+        .pdf-footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 11px;
+            color: #999;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 15px;
+        }
+        
+        .pdf-status-active {
+            color: #166534;
+            font-weight: bold;
+        }
+        
+        .pdf-status-expired {
+            color: #991b1b;
+            font-weight: bold;
+        }
+        
+        .pdf-penalty {
+            background: #fef2f2;
+            border-left: 3px solid #ef4444;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="gov-header text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-shield-alt text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">E-DEVLET PLAKA SORGU SİSTEMİ</h1>
+                        <p class="text-blue-200 text-sm">Türkiye Cumhuriyeti İçişleri Bakanlığı</p>
+                    </div>
+                </div>
+                <div class="text-right hidden md:block">
+                    <p class="text-sm text-blue-200">Sorgulama Tarihi</p>
+                    <p class="font-semibold" id="currentDate"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        
+        <!-- Tabs -->
+        <div class="bg-white rounded-lg shadow mb-6 flex border-b">
+            <button onclick="switchTab('plaka')" id="tab-plaka" class="flex-1 py-4 px-6 text-center border-b-2 border-blue-600 text-blue-600 font-semibold">
+                <i class="fas fa-car mr-2"></i>Plaka Sorgula
+            </button>
+            <button onclick="switchTab('kisi')" id="tab-kisi" class="flex-1 py-4 px-6 text-center border-b-2 border-transparent text-gray-600 hover:text-gray-800">
+                <i class="fas fa-user mr-2"></i>Ad Soyad Sorgula
+            </button>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-6">
+            
+            <!-- Sol Panel - Form -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow p-6">
+                    
+                    <!-- Plaka Form -->
+                    <div id="form-plaka">
+                        <h2 class="text-lg font-semibold mb-4 text-gray-800">Araç Plakası ile Sorgulama</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Plaka Numarası</label>
+                                <input type="text" id="plakaInput" placeholder="Örn: 34 ABC 123" 
+                                       class="input-field w-full px-4 py-3 rounded-lg text-lg uppercase font-semibold">
+                            </div>
+                            <button onclick="sorgulaPlakaButon()" 
+                                    class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2">
+                                <i class="fas fa-search"></i>Sorgula
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kişi Form -->
+                    <div id="form-kisi" class="hidden">
+                        <h2 class="text-lg font-semibold mb-4 text-gray-800">Ad Soyad ile Sorgulama</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Ad</label>
+                                <input type="text" id="adInput" placeholder="Adınız" 
+                                       class="input-field w-full px-4 py-3 rounded-lg capitalize">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Soyad</label>
+                                <input type="text" id="soyadInput" placeholder="Soyadınız" 
+                                       class="input-field w-full px-4 py-3 rounded-lg uppercase">
+                            </div>
+                            <button onclick="sorgulaKisi()" 
+                                    class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition-colors">
+                                <i class="fas fa-search mr-2"></i>Sorgula
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Sağ Panel - Sonuçlar -->
+            <div class="lg:col-span-2">
+                <div id="noResult" class="bg-white rounded-lg shadow p-12 text-center text-gray-500">
+                    <i class="fas fa-search text-4xl mb-4 text-gray-300"></i>
+                    <p>Sorgulama yapmak için sol panelden bilgi giriniz</p>
+                </div>
+
+                <div id="results" class="hidden space-y-6">
+                    
+                    <!-- PDF İndir Butonu -->
+                    <div class="flex justify-end mb-4">
+                        <button onclick="indirPDF()" 
+                                class="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2 shadow-lg">
+                            <i class="fas fa-file-pdf"></i>
+                            PDF İndir
+                        </button>
+                    </div>
+
+                    <div id="pdfIcerik">
+                    
+                    <!-- Kişi Bilgileri (Kişi sorguda görünür) -->
+                    <div id="kisiBilgiSection" class="detail-card result-section hidden">
+                        <div class="detail-header flex items-center gap-2">
+                            <i class="fas fa-id-card text-blue-600"></i>
+                            Kişi Bilgileri
+                        </div>
+                        <div class="p-4">
+                            <div class="info-grid">
+                                <div>
+                                    <p class="text-sm text-gray-600">Ad</p>
+                                    <p class="font-semibold text-lg" id="kisiAd"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Soyad</p>
+                                    <p class="font-semibold text-lg" id="kisiSoyad"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Doğum Tarihi</p>
+                                    <p class="font-semibold text-lg" id="kisiDogum"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Uyruk</p>
+                                    <p class="font-semibold text-lg">TC Vatandaşı</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Araç Bilgileri -->
+                    <div class="detail-card result-section">
+                        <div class="detail-header flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-car text-blue-600"></i>
+                                Araç Bilgileri
+                            </div>
+                            <span class="status-badge status-active">
+                                <i class="fas fa-check-circle mr-1"></i>Aktif
+                            </span>
+                        </div>
+                        <div class="p-4">
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                                <div class="bg-gray-50 p-3 rounded">
+                                    <p class="text-xs text-gray-600">Plaka</p>
+                                    <p class="font-bold text-xl text-blue-600" id="resPlaka"></p>
+                                </div>
+                                <div class="bg-gray-50 p-3 rounded">
+                                    <p class="text-xs text-gray-600">İl Kodu</p>
+                                    <p class="font-bold text-xl" id="resIlKodu"></p>
+                                </div>
+                                <div class="bg-gray-50 p-3 rounded">
+                                    <p class="text-xs text-gray-600">Ruhsat Seri No</p>
+                                    <p class="font-mono font-semibold" id="resRuhsat"></p>
+                                </div>
+                                <div class="bg-gray-50 p-3 rounded">
+                                    <p class="text-xs text-gray-600">Tescil Tarihi</p>
+                                    <p class="font-semibold" id="resTescil"></p>
+                                </div>
+                            </div>
+                            
+                            <div class="info-grid">
+                                <div><p class="text-sm text-gray-600">Marka</p><p class="font-semibold" id="resMarka"></p></div>
+                                <div><p class="text-sm text-gray-600">Model</p><p class="font-semibold" id="resModel"></p></div>
+                                <div><p class="text-sm text-gray-600">Tip</p><p class="font-semibold" id="resTip"></p></div>
+                                <div><p class="text-sm text-gray-600">Yıl</p><p class="font-semibold" id="resYil"></p></div>
+                                <div><p class="text-sm text-gray-600">Renk</p><p class="font-semibold" id="resRenk"></p></div>
+                                <div><p class="text-sm text-gray-600">Yakıt</p><p class="font-semibold" id="resYakit"></p></div>
+                                <div><p class="text-sm text-gray-600">Şasi No</p><p class="font-mono text-sm" id="resSasi"></p></div>
+                                <div><p class="text-sm text-gray-600">Motor No</p><p class="font-mono text-sm" id="resMotor"></p></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Muayene Bilgileri -->
+                    <div class="detail-card result-section">
+                        <div class="detail-header flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-clipboard-check text-green-600"></i>
+                                Muayene Bilgileri
+                            </div>
+                            <span id="muayeneBadge" class="status-badge"></span>
+                        </div>
+                        <div class="p-4">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-gray-50 p-3 rounded">
+                                    <p class="text-xs text-gray-600">Son Muayene</p>
+                                    <p class="font-semibold" id="resSonMuayene"></p>
+                                </div>
+                                <div class="bg-gray-50 p-3 rounded">
+                                    <p class="text-xs text-gray-600">Geçerlilik</p>
+                                    <p class="font-semibold" id="resGecerlilik"></p>
+                                </div>
+                                <div class="bg-gray-50 p-3 rounded">
+                                    <p class="text-xs text-gray-600">Bir Sonraki</p>
+                                    <p class="font-semibold" id="resSonrakiMuayene"></p>
+                                </div>
+                            </div>
+                            <div class="mt-4 p-3 bg-blue-50 rounded border border-blue-200">
+                                <p class="text-sm text-blue-800">
+                                    <i class="fas fa-info-circle mr-1"></i>
+                                    <span id="muayeneStatusText"></span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trafik Sigortası -->
+                    <div class="detail-card result-section">
+                        <div class="detail-header flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-file-contract text-purple-600"></i>
+                                Trafik Sigortası
+                            </div>
+                            <span id="sigortaBadge" class="status-badge"></span>
+                        </div>
+                        <div class="p-4">
+                            <div class="info-grid">
+                                <div>
+                                    <p class="text-sm text-gray-600">Sigorta Şirketi</p>
+                                    <p class="font-semibold" id="resSigortaSirket"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Poliçe No</p>
+                                    <p class="font-mono" id="resPolice"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Başlangıç</p>
+                                    <p class="font-semibold" id="resSigortaBasla"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Bitiş</p>
+                                    <p class="font-semibold" id="resSigortaBitis"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ceza Kayıtları -->
+                    <div class="detail-card result-section">
+                        <div class="detail-header flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-exclamation-triangle text-red-600"></i>
+                                Ceza ve İhlal Kayıtları
+                            </div>
+                            <span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-bold" id="cezaSayisi">0 Adet</span>
+                        </div>
+                        <div class="p-4" id="cezaListesi">
+                            <!-- Ceza kayıtları buraya dinamik gelecek -->
+                        </div>
+                    </div>
+
+                    <!-- İletişim Bilgileri -->
+                    <div class="detail-card result-section">
+                        <div class="detail-header flex items-center gap-2">
+                            <i class="fas fa-address-book text-orange-600"></i>
+                            Kayıtlı İletişim Bilgileri
+                        </div>
+                        <div class="p-4">
+                            <div class="info-grid">
+                                <div>
+                                    <p class="text-sm text-gray-600">Adres</p>
+                                    <p class="font-semibold" id="resAdres"></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Telefon</p>
+                                    <p class="font-semibold" id="resTelefon"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    </div> <!-- pdfIcerik sonu -->
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Veritabanları
+        const markalar = ["Toyota", "Honda", "BMW", "Mercedes", "Audi", "Volkswagen", "Ford", "Fiat", "Renault", "Hyundai", 
+                         "Kia", "Peugeot", "Citroen", "Seat", "Skoda", "Nissan", "Mazda", "Subaru", "Volvo", "Tesla",
+                         "Chevrolet", "Dacia", "Jeep", "Land Rover", "Jaguar", "Porsche", "Mini", "Smart", "Suzuki", "Mitsubishi"];
+        
+        const modeller = {
+            "Toyota": ["Corolla", "Camry", "RAV4", "C-HR", "Yaris"],
+            "Honda": ["Civic", "Accord", "CR-V", "Jazz", "HR-V"],
+            "BMW": ["320i", "520d", "X3", "X5", "116d"],
+            "Mercedes": ["C200", "E180", "GLC", "A180", "CLA"],
+            "Audi": ["A4", "A3", "Q5", "Q3", "A6"],
+            "Volkswagen": ["Golf", "Passat", "Tiguan", "Polo", "Jetta"],
+            "Ford": ["Focus", "Fiesta", "Kuga", "Mondeo", "Ecosport"],
+            "Fiat": ["Egea", "500", "Panda", "Tipo", "Doblo"],
+            "Renault": ["Clio", "Megane", "Captur", "Talisman", "Kadjar"],
+            "Hyundai": ["i20", "i10", "Tucson", "Kona", "Elantra"],
+            "Kia": ["Rio", "Stonic", "Sportage", "Ceed", "Picanto"],
+            "Peugeot": ["208", "308", "3008", "2008", "508"],
+            "Citroen": ["C3", "C4", "C5", "Berlingo", "C-Elysee"],
+            "Seat": ["Ibiza", "Leon", "Ateca", "Arona", "Toledo"],
+            "Skoda": ["Octavia", "Fabia", "Kodiaq", "Karoq", "Superb"],
+            "Nissan": ["Qashqai", "Juke", "Micra", "X-Trail", "Navara"],
+            "Mazda": ["3", "CX-3", "CX-5", "2", "6"],
+            "Subaru": ["Impreza", "Forester", "XV", "Legacy", "Outback"],
+            "Volvo": ["S60", "XC60", "XC40", "V40", "S90"],
+            "Tesla": ["Model 3", "Model Y", "Model S", "Model X"],
+            "Chevrolet": ["Cruze", "Aveo", "Trax", "Camaro"],
+            "Dacia": ["Sandero", "Duster", "Logan", "Spring"],
+            "Jeep": ["Renegade", "Compass", "Wrangler", "Cherokee"],
+            "Land Rover": ["Range Rover Evoque", "Discovery Sport", "Defender"],
+            "Jaguar": ["XE", "XF", "F-Pace", "E-Pace"],
+            "Porsche": ["911", "Cayenne", "Macan", "Panamera"],
+            "Mini": ["Cooper", "Countryman", "Clubman"],
+            "Smart": ["ForTwo", "ForFour"],
+            "Suzuki": ["Swift", "Vitara", "Baleno", "Jimny"],
+            "Mitsubishi": ["Lancer", "ASX", "Outlander", "Colt"]
+        };
+
+        const renkler = ["Beyaz", "Siyah", "Gri", "Kırmızı", "Mavi", "Gümüş", "Kahverengi", "Yeşil", "Sarı", "Turuncu", "Bordo", "Bej"];
+        const yakitlar = ["Benzin", "Dizel", "LPG", "Elektrik", "Hibrit"];
+        const sigortaSirketleri = ["Axa Sigorta", "Allianz", "Anadolu Sigorta", "Mapfre", "Sompo Japan", "Türk Nippon", "Zurich", "HDI", "Groupama"];
+        const cezaTurleri = [
+            "Hız Sınırı İhlali (20km/s üzeri)",
+            "Kırmızı Işık İhlali",
+            "Hatalı Şerit Değiştirme",
+            "Cep Telefonu Kullanımı",
+            "Emniyet Kemeri Takmama",
+            "Park Yasağı İhlali",
+            "Yay Geçidinde Yavaşlamama",
+            "Aşırı Hız (50km/s üzeri)",
+            "Alkollü Araç Kullanma",
+            "Trafik Levhasına Uymama"
+        ];
+
+        // Global değişkenler
+        let sonSorguTipi = '';
+        let sonSorguVerileri = {};
+
+        // Tarih formatla
+        function formatDate(date) {
+            return date.toLocaleDateString('tr-TR');
+        }
+
+        // Rastgele tarih (1960-2005 arası kişi için)
+        function rastgeleDogumTarihi() {
+            const start = new Date(1960, 0, 1);
+            const end = new Date(2005, 11, 31);
+            const date = new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()));
+            return formatDate(date);
+        }
+
+        // Rastgele tarih (son 5 yıl içinde)
+        function rastgeleYakinTarih() {
+            const now = new Date();
+            const past = new Date(now.getFullYear() - 5, now.getMonth(), now.getDate());
+            const date = new Date(past.getTime() + Math.random() * (now.getTime() - past.getTime()));
+            return formatDate(date);
+        }
+
+        // Gelecek tarih
+        function rastgeleGelecekTarih(ay = 12) {
+            const now = new Date();
+            const future = new Date(now.getFullYear(), now.getMonth() + ay, now.getDate());
+            return formatDate(future);
+        }
+
+        // Rastgele plaka üret
+        function rastgelePlaka() {
+            const il = String(Math.floor(Math.random() * 81) + 1).padStart(2, '0');
+            const harfler = "ABCDEFGHJKLMNPRSTUVXYZ";
+            const h1 = harfler[Math.floor(Math.random() * harfler.length)];
+            const h2 = harfler[Math.floor(Math.random() * harfler.length)];
+            const h3 = harfler[Math.floor(Math.random() * harfler.length)];
+            const num = String(Math.floor(Math.random() * 900) + 100);
+            return `${il} ${h1}${h2}${h3} ${num}`;
+        }
+
+        // Şasi no üret
+        function rastgeleSasi() {
+            const chars = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789";
+            let result = "";
+            for(let i = 0; i < 17; i++) result += chars[Math.floor(Math.random() * chars.length)];
+            return result;
+        }
+
+        // Telefon üret
+        function rastgeleTelefon() {
+            return `05${Math.floor(Math.random() * 10)}${Math.floor(Math.random() * 10000000).toString().padStart(7, '0')}`;
+        }
+
+        // Ceza üret
+        function rastgeleCeza() {
+            const tur = cezaTurleri[Math.floor(Math.random() * cezaTurleri.length)];
+            const tutar = Math.floor(Math.random() * 2000) + 200;
+            const tarih = rastgeleYakinTarih();
+            const yer = ["E-5", "TEM", "D100", "Şehir Merkezi", "Anayol", "Cadde"][Math.floor(Math.random() * 6)];
+            return { tur, tutar, tarih, yer, durum: Math.random() > 0.3 ? "Ödenmedi" : "Ödendi" };
+        }
+
+        // Tab değiştir
+        function switchTab(tab) {
+            document.getElementById('form-plaka').classList.add('hidden');
+            document.getElementById('form-kisi').classList.add('hidden');
+            document.getElementById('tab-plaka').classList.remove('border-blue-600', 'text-blue-600', 'font-semibold');
+            document.getElementById('tab-kisi').classList.remove('border-blue-600', 'text-blue-600', 'font-semibold');
+            document.getElementById('tab-plaka').classList.add('border-transparent', 'text-gray-600');
+            document.getElementById('tab-kisi').classList.add('border-transparent', 'text-gray-600');
+            
+            document.getElementById('form-' + tab).classList.remove('hidden');
+            document.getElementById('tab-' + tab).classList.add('border-blue-600', 'text-blue-600', 'font-semibold');
+            document.getElementById('tab-' + tab).classList.remove('border-transparent', 'text-gray-600');
+            
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('noResult').classList.remove('hidden');
+        }
+
+        // Plaka sorgula butonu
+        function sorgulaPlakaButon() {
+            const plaka = document.getElementById('plakaInput').value.trim();
+            if(plaka.length < 5) {
+                alert('Lütfen geçerli bir plaka giriniz');
+                return;
+            }
+            sonSorguTipi = 'plaka';
+            sorgulaPlaka(plaka);
+        }
+
+        // Plaka sorgula
+        function sorgulaPlaka(plaka) {
+            document.getElementById('noResult').classList.add('hidden');
+            document.getElementById('results').classList.remove('hidden');
+            document.getElementById('kisiBilgiSection').classList.add('hidden');
+            
+            const marka = markalar[Math.floor(Math.random() * markalar.length)];
+            const model = modeller[marka][Math.floor(Math.random() * modeller[marka].length)];
+            const yil = Math.floor(Math.random() * (2023 - 2010 + 1)) + 2010;
+            
+            // Verileri sakla
+            sonSorguVerileri = {
+                plaka: plaka.toUpperCase(),
+                ilKodu: plaka.substring(0, 2),
+                ruhsat: "A" + Math.floor(Math.random() * 1000000),
+                tescil: rastgeleYakinTarih(),
+                marka: marka,
+                model: model,
+                tip: ["Binek", "Ticari", "SUV"][Math.floor(Math.random() * 3)],
+                yil: yil,
+                renk: renkler[Math.floor(Math.random() * renkler.length)],
+                yakit: yakitlar[Math.floor(Math.random() * yakitlar.length)],
+                sasi: rastgeleSasi(),
+                motor: "M" + Math.floor(Math.random() * 10000000),
+                sonMuayene: rastgeleYakinTarih(),
+                gecerlilik: '',
+                sonrakiMuayene: rastgeleGelecekTarih(12),
+                muayeneGecerli: Math.random() > 0.2,
+                sigortaSirket: sigortaSirketleri[Math.floor(Math.random() * sigortaSirketleri.length)],
+                police: "POL" + Math.floor(Math.random() * 1000000),
+                sigortaBasla: rastgeleYakinTarih(),
+                sigortaBitis: '',
+                sigortaGecerli: Math.random() > 0.15,
+                adres: ["Atatürk Mah.", "Cumhuriyet Mah.", "İstiklal Mah.", "Fatih Mah."][Math.floor(Math.random() * 4)] + " No:" + Math.floor(Math.random() * 100) + ", " + ["Kadıköy", "Çankaya", "Konak", "Muratpaşa"][Math.floor(Math.random() * 4)] + "/" + ["İstanbul", "Ankara", "İzmir", "Antalya"][Math.floor(Math.random() * 4)],
+                telefon: rastgeleTelefon(),
+                cezalar: []
+            };
+            
+            sonSorguVerileri.gecerlilik = sonSorguVerileri.muayeneGecerli ? rastgeleGelecekTarih(12) : "Süresi Dolmuş";
+            sonSorguVerileri.sigortaBitis = sonSorguVerileri.sigortaGecerli ? rastgeleGelecekTarih(6) : "Süresi Dolmuş";
+            
+            const cezaSayisi = Math.floor(Math.random() * 5);
+            for(let i = 0; i < cezaSayisi; i++) {
+                sonSorguVerileri.cezalar.push(rastgeleCeza());
+            }
+            
+            // Araç bilgileri
+            document.getElementById('resPlaka').textContent = sonSorguVerileri.plaka;
+            document.getElementById('resIlKodu').textContent = sonSorguVerileri.ilKodu;
+            document.getElementById('resRuhsat').textContent = sonSorguVerileri.ruhsat;
+            document.getElementById('resTescil').textContent = sonSorguVerileri.tescil;
+            document.getElementById('resMarka').textContent = sonSorguVerileri.marka;
+            document.getElementById('resModel').textContent = sonSorguVerileri.model;
+            document.getElementById('resTip').textContent = sonSorguVerileri.tip;
+            document.getElementById('resYil').textContent = sonSorguVerileri.yil;
+            document.getElementById('resRenk').textContent = sonSorguVerileri.renk;
+            document.getElementById('resYakit').textContent = sonSorguVerileri.yakit;
+            document.getElementById('resSasi').textContent = sonSorguVerileri.sasi;
+            document.getElementById('resMotor').textContent = sonSorguVerileri.motor;
+            
+            // Muayene
+            document.getElementById('resSonMuayene').textContent = sonSorguVerileri.sonMuayene;
+            document.getElementById('resGecerlilik').textContent = sonSorguVerileri.gecerlilik;
+            document.getElementById('resSonrakiMuayene').textContent = sonSorguVerileri.sonrakiMuayene;
+            
+            const muayeneBadge = document.getElementById('muayeneBadge');
+            const muayeneText = document.getElementById('muayeneStatusText');
+            if(sonSorguVerileri.muayeneGecerli) {
+                muayeneBadge.className = "status-badge status-active";
+                muayeneBadge.innerHTML = '<i class="fas fa-check mr-1"></i>Geçerli';
+                muayeneText.textContent = "Muayene süresi aktiftir. Bir sonraki muayene tarihine kadar kullanıma uygundur.";
+            } else {
+                muayeneBadge.className = "status-badge status-expired";
+                muayeneBadge.innerHTML = '<i class="fas fa-times mr-1"></i>Süresi Dolmuş';
+                muayeneText.textContent = "Muayene süresi dolmuştur. Araç trafiğe çıkışamaz.";
+            }
+            
+            // Sigorta
+            document.getElementById('resSigortaSirket').textContent = sonSorguVerileri.sigortaSirket;
+            document.getElementById('resPolice').textContent = sonSorguVerileri.police;
+            document.getElementById('resSigortaBasla').textContent = sonSorguVerileri.sigortaBasla;
+            document.getElementById('resSigortaBitis').textContent = sonSorguVerileri.sigortaBitis;
+            
+            const sigortaBadge = document.getElementById('sigortaBadge');
+            if(sonSorguVerileri.sigortaGecerli) {
+                sigortaBadge.className = "status-badge status-active";
+                sigortaBadge.innerHTML = '<i class="fas fa-check mr-1"></i>Aktif';
+            } else {
+                sigortaBadge.className = "status-badge status-expired";
+                sigortaBadge.innerHTML = '<i class="fas fa-times mr-1"></i>Süresi Dolmuş';
+            }
+            
+            // Ceza kayıtları
+            document.getElementById('cezaSayisi').textContent = sonSorguVerileri.cezalar.length + " Adet";
+            const cezaListesi = document.getElementById('cezaListesi');
+            cezaListesi.innerHTML = '';
+            
+            if(sonSorguVerileri.cezalar.length === 0) {
+                cezaListesi.innerHTML = '<p class="text-green-600 text-center py-4"><i class="fas fa-check-circle mr-2"></i>Kayıtlı ceza bulunmamaktadır.</p>';
+            } else {
+                sonSorguVerileri.cezalar.forEach(ceza => {
+                    const cezaDiv = document.createElement('div');
+                    cezaDiv.className = "penalty-row p-3 rounded mb-2";
+                    cezaDiv.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="font-semibold text-red-800">${ceza.tur}</p>
+                                <p class="text-sm text-red-600">${ceza.tarih} - ${ceza.yer}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-red-800">${ceza.tutar} TL</p>
+                                <span class="text-xs px-2 py-1 rounded ${ceza.durum === 'Ödendi' ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'}">${ceza.durum}</span>
+                            </div>
+                        </div>
+                    `;
+                    cezaListesi.appendChild(cezaDiv);
+                });
+            }
+            
+            // İletişim
+            document.getElementById('resAdres').textContent = sonSorguVerileri.adres;
+            document.getElementById('resTelefon').textContent = sonSorguVerileri.telefon;
+        }
+
+        // Kişi sorgula
+        function sorgulaKisi() {
+            const ad = document.getElementById('adInput').value.trim();
+            const soyad = document.getElementById('soyadInput').value.trim();
+            
+            if(ad.length < 2 || soyad.length < 2) {
+                alert('Lütfen ad ve soyad giriniz');
+                return;
+            }
+            
+            sonSorguTipi = 'kisi';
+            
+            document.getElementById('noResult').classList.add('hidden');
+            document.getElementById('results').classList.remove('hidden');
+            document.getElementById('kisiBilgiSection').classList.remove('hidden');
+            
+            // Kişi bilgileri
+            const dogumTarihi = rastgeleDogumTarihi();
+            document.getElementById('kisiAd').textContent = ad;
+            document.getElementById('kisiSoyad').textContent = soyad.toUpperCase();
+            document.getElementById('kisiDogum').textContent = dogumTarihi;
+            
+            // Kişi verilerini sakla
+            sonSorguVerileri.kisi = {
+                ad: ad,
+                soyad: soyad.toUpperCase(),
+                dogumTarihi: dogumTarihi
+            };
+            
+            // Rastgele plaka üret ve sorgula
+            const plaka = rastgelePlaka();
+            sorgulaPlaka(plaka);
+        }
+
+        // PDF İndir
+        function indirPDF() {
+            const element = document.createElement('div');
+            element.className = 'pdf-content';
+            
+            let kisiHTML = '';
+            if(sonSorguTipi === 'kisi' && sonSorguVerileri.kisi) {
+                kisiHTML = `
+                    <div class="pdf-section">
+                        <div class="pdf-section-header">KİŞİ BİLGİLERİ</div>
+                        <div class="pdf-section-content">
+                            <div class="pdf-row">
+                                <span class="pdf-label">Ad</span>
+                                <span class="pdf-value">${sonSorguVerileri.kisi.ad}</span>
+                            </div>
+                            <div class="pdf-row">
+                                <span class="pdf-label">Soyad</span>
+                                <span class="pdf-value">${sonSorguVerileri.kisi.soyad}</span>
+                            </div>
+                            <div class="pdf-row">
+                                <span class="pdf-label">Doğum Tarihi</span>
+                                <span class="pdf-value">${sonSorguVerileri.kisi.dogumTarihi}</span>
+                            </div>
+                            <div class="pdf-row">
+                                <span class="pdf-label">Uyruk</span>
+                                <span class="pdf-value">TC Vatandaşı</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            let cezaHTML = '';
+            if(sonSorguVerileri.cezalar && sonSorguVerileri.cezalar.length > 0) {
+                cezaHTML = sonSorguVerileri.cezalar.map(ceza => `
+                    <div class="pdf-penalty">
+                        <div class="pdf-row">
+                            <span class="pdf-label">İhlal</span>
+                            <span class="pdf-value">${ceza.tur}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Tarih / Yer</span>
+                            <span class="pdf-value">${ceza.tarih} - ${ceza.yer}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Tutar</span>
+                            <span class="pdf-value" style="color: #991b1b;">${ceza.tutar} TL</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Durum</span>
+                            <span class="pdf-value" style="color: ${ceza.durum === 'Ödendi' ? '#166534' : '#991b1b'};">${ceza.durum}</span>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                cezaHTML = '<p style="color: #166534; text-align: center; padding: 15px;">Kayıtlı ceza bulunmamaktadır.</p>';
+            }
+            
+            element.innerHTML = `
+                <div class="pdf-header">
+                    <div class="pdf-logo"><i class="fas fa-shield-alt"></i></div>
+                    <div class="pdf-title">E-DEVLET PLAKA SORGU SİSTEMİ</div>
+                    <div class="pdf-subtitle">Türkiye Cumhuriyeti İçişleri Bakanlığı</div>
+                    <div class="pdf-subtitle" style="margin-top: 10px; font-size: 12px;">Sorgulama Tarihi: ${new Date().toLocaleDateString('tr-TR')}</div>
+                </div>
+                
+                ${kisiHTML}
+                
+                <div class="pdf-section">
+                    <div class="pdf-section-header">ARAÇ BİLGİLERİ</div>
+                    <div class="pdf-section-content">
+                        <div class="pdf-row">
+                            <span class="pdf-label">Plaka</span>
+                            <span class="pdf-value" style="color: #1e40af; font-size: 16px;">${sonSorguVerileri.plaka || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">İl Kodu</span>
+                            <span class="pdf-value">${sonSorguVerileri.ilKodu || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Ruhsat Seri No</span>
+                            <span class="pdf-value">${sonSorguVerileri.ruhsat || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Tescil Tarihi</span>
+                            <span class="pdf-value">${sonSorguVerileri.tescil || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Marka / Model</span>
+                            <span class="pdf-value">${sonSorguVerileri.marka || '-'} / ${sonSorguVerileri.model || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Tip</span>
+                            <span class="pdf-value">${sonSorguVerileri.tip || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Yıl</span>
+                            <span class="pdf-value">${sonSorguVerileri.yil || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Renk</span>
+                            <span class="pdf-value">${sonSorguVerileri.renk || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Yakıt</span>
+                            <span class="pdf-value">${sonSorguVerileri.yakit || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Şasi No</span>
+                            <span class="pdf-value" style="font-family: monospace;">${sonSorguVerileri.sasi || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Motor No</span>
+                            <span class="pdf-value" style="font-family: monospace;">${sonSorguVerileri.motor || '-'}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="pdf-section">
+                    <div class="pdf-section-header">MUAYENE BİLGİLERİ</div>
+                    <div class="pdf-section-content">
+                        <div class="pdf-row">
+                            <span class="pdf-label">Son Muayene</span>
+                            <span class="pdf-value">${sonSorguVerileri.sonMuayene || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Geçerlilik</span>
+                            <span class="pdf-value ${sonSorguVerileri.muayeneGecerli ? 'pdf-status-active' : 'pdf-status-expired'}">${sonSorguVerileri.gecerlilik || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Bir Sonraki Muayene</span>
+                            <span class="pdf-value">${sonSorguVerileri.sonrakiMuayene || '-'}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="pdf-section">
+                    <div class="pdf-section-header">TRAFİK SİGORTASI</div>
+                    <div class="pdf-section-content">
+                        <div class="pdf-row">
+                            <span class="pdf-label">Sigorta Şirketi</span>
+                            <span class="pdf-value">${sonSorguVerileri.sigortaSirket || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Poliçe No</span>
+                            <span class="pdf-value">${sonSorguVerileri.police || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Başlangıç</span>
+                            <span class="pdf-value">${sonSorguVerileri.sigortaBasla || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Bitiş</span>
+                            <span class="pdf-value ${sonSorguVerileri.sigortaGecerli ? 'pdf-status-active' : 'pdf-status-expired'}">${sonSorguVerileri.sigortaBitis || '-'}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="pdf-section">
+                    <div class="pdf-section-header">CEZA VE İHLAL KAYITLARI (${sonSorguVerileri.cezalar ? sonSorguVerileri.cezalar.length : 0} Adet)</div>
+                    <div class="pdf-section-content">
+                        ${cezaHTML}
+                    </div>
+                </div>
+                
+                <div class="pdf-section">
+                    <div class="pdf-section-header">İLETİŞİM BİLGİLERİ</div>
+                    <div class="pdf-section-content">
+                        <div class="pdf-row">
+                            <span class="pdf-label">Adres</span>
+                            <span class="pdf-value">${sonSorguVerileri.adres || '-'}</span>
+                        </div>
+                        <div class="pdf-row">
+                            <span class="pdf-label">Telefon</span>
+                            <span class="pdf-value">${sonSorguVerileri.telefon || '-'}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="pdf-footer">
+                    <p>Bu belge elektronik ortamda oluşturulmuştur.</p>
+                    <p>E-Devlet Plaka Sorgu Sistemi © ${new Date().getFullYear()}</p>
+                </div>
+            `;
+            
+            const opt = {
+                margin: 10,
+                filename: `Plaka_Sorgu_${sonSorguVerileri.plaka || 'Bilgi'}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            
+            html2pdf().set(opt).from(element).save();
+        }
+
+        // Tarih ayarla
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('tr-TR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    </script>
+</body>
+</html>
